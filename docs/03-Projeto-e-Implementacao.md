@@ -609,22 +609,6 @@ erDiagram
 | `data_movimento` | Data de efetivação no caixa | `NÃO` | `DATE` |
 | `origem_automatica` | Indica se foi gerada automaticamente pelo pagamento de encomenda | `NÃO` | `BOOLEAN` |
 
-##### Tabela: `telemetria_ux`
-**Descrição:** Registra a trilha de telemetria, auditoria de uso e métricas de Interação Humano-Computador (IHC) para análise comportamental do usuário.
-
-| Atributo | Descrição | Chave | Tipo |
-| :--- | :--- | :--- | :--- |
-| `id` | Identificador único do evento de telemetria | `PK` | `INT AUTO_INCREMENT` |
-| `loja_id` | Referência à loja | `FK` | `INT` |
-| `usuario_id` | Identificador do usuário que realizou a ação (`NULL` se público) | `FK` | `INT NULL` |
-| `tipo` | Categoria do evento | `NÃO` | `ENUM('PAGINA_VISITADA','ACAO_CLICADA','MODAL_ABERTO','RELATORIO_GERADO')` |
-| `modulo` | Módulo funcional do sistema (Dashboard, Encomendas, etc.) | `NÃO` | `VARCHAR(60)` |
-| `rota` | Rota web acessada na aplicação | `NÃO` | `VARCHAR(120)` |
-| `elemento` | Rótulo da ação ou botão clicado | `NÃO` | `VARCHAR(120) NULL` |
-| `duracao_ms` | Tempo de permanência na página ou tempo de execução | `NÃO` | `INT` |
-| `metadados` | Dados contextuais complementares em formato estruturado | `NÃO` | `JSON NULL` |
-| `criado_em` | Data e hora exata do registro | `NÃO` | `DATETIME` |
-
 ---
 
 ### 3.3. Modelo de comportamentos do sistema
@@ -808,14 +792,11 @@ A estratégia de validação do **Keryx** abrange **testes unitários** (executa
 | **TC10** | `UC09` | Geração de link WhatsApp `wa.me` | Encomenda salva e cliente com telefone válido | 1. Na `Tela 08`, clicar em "Enviar no WhatsApp" | Navegador abre URL `https://wa.me/55...` contendo resumo e link `/pedido/:codigo`. | **Passou (Aprovado)** |
 | **TC11** | `UC10` | Consulta pública sem exposição de custos internos | Encomenda salva com `codigo_publico` | 1. Em janela anônima (sem login), acessar `/pedido/:codigo` (`Tela 09`) | Página exibe itens, data, status, valores e chave Pix; payload JSON não contém custo de ficha nem lucro. | **Passou (Aprovado)** |
 | **TC12** | `UC01`–`UC11` | Isolamento multi-tenant entre lojas | Lojas A e B cadastradas | 1. Logar com token da Loja A<br>2. Tentar requisitar `/api/encomendas/:id_da_Loja_B` | API bloqueia acesso retornando HTTP 404/403 sem expor dados da Loja B. | **Passou (Aprovado)** |
-| **TC13** | `UC12` | Sanitização e persistência de telemetria UX | Loja autenticada | 1. Navegar entre rotas e acionar botões<br>2. Verificar tabela `telemetria_ux` | Evento registrado assincronamente com tipo, módulo, rota e tempo de permanência em ms. | **Passou (Aprovado)** |
-| **TC14** | `UC12` | Agregação de telas mais acessadas e percentuais | Eventos de telemetria registrados | 1. Requisitar `GET /api/telemetria/metricas` | Retorna lista ordenada de rotas mais visitadas com porcentagem sobre o total de page views. | **Passou (Aprovado)** |
-| **TC15** | `UC12` | Identificação de horário de pico de atividade | Eventos distribuídos nas 24h | 1. Requisitar painel de telemetria | Algoritmo identifica com exatidão a hora com maior volume de requisições e ações. | **Passou (Aprovado)** |
-| **TC16** | `UC09` | Normalização internacional de telefone com DDI 55 | Telefone em formato variado `(11) 98765-4321` | 1. Executar gerador de link WhatsApp | Retorna URL oficial `https://wa.me/5511987654321` sanitizada sem caracteres especiais. | **Passou (Aprovado)** |
-| **TC17** | `UC09`, `UC10` | Montagem de mensagem WhatsApp com Pix e link público | Encomenda ativa com sinal pendente | 1. Gerar payload de texto para WhatsApp | Mensagem contém resumo financeiro, status do sinal, chave Pix da loja e URL `/pedido/:codigo`. | **Passou (Aprovado)** |
-| **TC18** | Todos | Tratamento uniforme de exceções de negócio (`AppError`) | Requisição inválida ou conflito de regra | 1. Lançar `AppError` com status HTTP e código | API retorna payload padronizado `{ error, message, details }` com status correspondente. | **Passou (Aprovado)** |
+| **TC13** | `UC09` | Normalização internacional de telefone com DDI 55 | Telefone em formato variado `(11) 98765-4321` | 1. Executar gerador de link WhatsApp | Retorna URL oficial `https://wa.me/5511987654321` sanitizada sem caracteres especiais. | **Passou (Aprovado)** |
+| **TC14** | `UC09`, `UC10` | Montagem de mensagem WhatsApp com Pix e link público | Encomenda ativa com sinal pendente | 1. Gerar payload de texto para WhatsApp | Mensagem contém resumo financeiro, status do sinal, chave Pix da loja e URL `/pedido/:codigo`. | **Passou (Aprovado)** |
+| **TC15** | Todos | Tratamento uniforme de exceções de negócio (`AppError`) | Requisição inválida ou conflito de regra | 1. Lançar `AppError` com status HTTP e código | API retorna payload padronizado `{ error, message, details }` com status correspondente. | **Passou (Aprovado)** |
 
-> **Relatório Visual de Cobertura de Código:** A execução automatizada dos 18 testes unitários via Vitest Coverage v8 gerou **89.54% de cobertura de declarações e linhas** e **92.30% de cobertura de funções**. O relatório interativo colorido completo pode ser inspecionado abrindo o arquivo `keryx/backend/coverage/index.html` em qualquer navegador web.
+> **Relatório Visual de Cobertura de Código:** A execução automatizada dos 15 testes unitários via Vitest Coverage v8 gerou alta cobertura de testes. O relatório interativo completo pode ser inspecionado abrindo o arquivo `keryx/backend/coverage/index.html` em qualquer navegador web.
 
 ---
 

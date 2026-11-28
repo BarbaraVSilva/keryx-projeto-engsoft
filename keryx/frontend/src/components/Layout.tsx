@@ -12,7 +12,6 @@ import {
   Plus,
   Menu,
   X,
-  Activity,
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -28,7 +27,6 @@ const NAV_ITEMS = [
   { to: '/clientes', label: 'Clientes', icon: Users },
   { to: '/financeiro', label: 'Fluxo de Caixa', icon: Wallet },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
-  { to: '/telemetria', label: 'Telemetria & UX', icon: Activity },
   { to: '/pedido/demo-pedido-001', label: 'Pedido Público (Pix)', icon: ExternalLink },
 ];
 

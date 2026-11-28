@@ -39,7 +39,6 @@ O **Keryx** resolve essas dores em uma plataforma unificada:
 2. **Trava e Gestão de Capacidade da Agenda:** limite diário de encomendas configurável com aviso em tempo real de vagas ocupadas (`3/5 vagas`) para evitar atrasos na entrega.
 3. **Link Público de Acompanhamento do Pedido (`/pedido/:codigo`):** link amigável enviado ao cliente pelo WhatsApp para acompanhar status, resumo dos itens e botão de 1 clique para copiar a Chave Pix da loja, sem expor margens nem custos internos.
 4. **Fluxo de Caixa com Entrada Automática de Sinal:** controle de 50% de sinal no pedido que alimenta automaticamente o livro caixa no momento da confirmação.
-5. **Telemetria de UX:** rastreamento de métricas de usabilidade e conversão das ações operacionais.
 
 ---
 

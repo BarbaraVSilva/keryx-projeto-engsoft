@@ -9,7 +9,6 @@ import {
   FichaItem,
   MovimentacaoFinanceira,
 } from '../types';
-import { MetricasUXResumo } from './telemetry';
 
 export const mockLoja: Loja = {
   id: 1,
@@ -659,76 +658,6 @@ export class MockService {
           ],
         },
       };
-    }
-
-    // 11. Telemetria
-    if (path.startsWith('/telemetria/evento')) {
-      return { status: 200, data: { success: true } };
-    }
-
-    if (path.startsWith('/telemetria/metricas')) {
-      const resumo: MetricasUXResumo = {
-        periodoDias: 30,
-        totalEventos: 148,
-        totalPageViews: 92,
-        totalAcoes: 56,
-        razaoInteracaoPorTela: 0.61,
-        telasMaisAcessadas: [
-          { rota: '/encomendas', modulo: 'Encomendas', total: 42, percentual: 45.6 },
-          { rota: '/produtos', modulo: 'Produtos', total: 26, percentual: 28.3 },
-          { rota: '/', modulo: 'Dashboard', total: 15, percentual: 16.3 },
-          { rota: '/financeiro', modulo: 'Financeiro', total: 9, percentual: 9.8 },
-        ],
-        acoesMaisUtilizadas: [
-          { elemento: 'btn_confirmar_sinal', modulo: 'Encomendas', total: 18, percentual: 32.1 },
-          { elemento: 'btn_nova_encomenda', modulo: 'Encomendas', total: 14, percentual: 25.0 },
-          { elemento: 'btn_salvar_ficha', modulo: 'FichaTecnica', total: 12, percentual: 21.4 },
-        ],
-        horarioPico: { hora: 14, total: 32 },
-        distribuicaoHoraria: [
-          { hora: 9, total: 8 },
-          { hora: 10, total: 14 },
-          { hora: 11, total: 20 },
-          { hora: 14, total: 32 },
-          { hora: 15, total: 24 },
-          { hora: 16, total: 18 },
-        ],
-        tempoMedioPorModulo: [
-          { modulo: 'FichaTecnica', tempoMedioSegundos: 145 },
-          { modulo: 'Encomendas', tempoMedioSegundos: 88 },
-          { modulo: 'Dashboard', tempoMedioSegundos: 35 },
-        ],
-        ultimosEventos: [
-          {
-            id: 1,
-            tipo: 'PAGINA_VISITADA',
-            modulo: 'Encomendas',
-            rota: '/encomendas',
-            elemento: null,
-            duracao_ms: 120,
-            criado_em: new Date(Date.now() - 5 * 60000).toISOString(),
-          },
-          {
-            id: 2,
-            tipo: 'ACAO_CLICADA',
-            modulo: 'Encomendas',
-            rota: '/encomendas',
-            elemento: 'btn_confirmar_sinal',
-            duracao_ms: 45,
-            criado_em: new Date(Date.now() - 12 * 60000).toISOString(),
-          },
-          {
-            id: 3,
-            tipo: 'PAGINA_VISITADA',
-            modulo: 'FichaTecnica',
-            rota: '/produtos/1/ficha',
-            elemento: null,
-            duracao_ms: 80,
-            criado_em: new Date(Date.now() - 25 * 60000).toISOString(),
-          },
-        ],
-      };
-      return { status: 200, data: resumo };
     }
 
     return { status: 200, data: {} };

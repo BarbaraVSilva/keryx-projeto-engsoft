@@ -11,7 +11,6 @@ function identificarModulo(pathname: string): string {
   if (pathname.startsWith('/clientes')) return 'Clientes';
   if (pathname.startsWith('/financeiro')) return 'Fluxo de Caixa';
   if (pathname.startsWith('/configuracoes')) return 'Configurações';
-  if (pathname.startsWith('/telemetria')) return 'Métricas de UX';
   if (pathname.startsWith('/pedido/')) return 'Portal do Cliente';
   return 'Geral';
 }

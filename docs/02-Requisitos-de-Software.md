@@ -69,13 +69,11 @@ flowchart LR
         UC10(["UC10: Consultar Pedido pelo Link Público"])
         UC11(["UC11: Gerenciar Fluxo de Caixa e Dashboard"])
         UC11A(["UC11.1: Registrar Entrada Automática"])
-        UC12(["UC12: Acompanhar Telemetria e Métricas de IHC"])
     end
 
     EMP --- UC07
     EMP --- UC08
     EMP --- UC11
-    EMP --- UC12
     CLI --- UC10
 
     UC07 -. "<<include>>" .-> UC07A
@@ -404,7 +402,6 @@ flowchart LR
 | **RF018** | O sistema deverá disponibilizar rota pública (`/pedido/:codigo_publico`) exibindo itens, data combinada, linha do tempo do status, valores, chave Pix da loja e botão de cópia rápida. | `UC10` |
 | **RF019** | O sistema deverá permitir o lançamento manual de despesas e receitas no módulo financeiro, filtráveis por período e categoria. | `UC11` |
 | **RF020** | O sistema deverá exibir um Dashboard com faturamento, despesas, lucro líquido do período, encomendas pendentes de sinal e agenda de entregas próximas. | `UC11` |
-| **RF021** | O sistema deverá registrar eventos de telemetria e navegação do usuário (telas visitadas, cliques em ações críticas, modais abertos e tempo de permanência) e exibir um painel consolidado de métricas de IHC com exportação em CSV e JSON. | `UC12` |
 
 ---
 

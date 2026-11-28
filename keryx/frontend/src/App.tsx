@@ -11,7 +11,6 @@ import { ClientesPage } from './pages/ClientesPage';
 import { FinanceiroPage } from './pages/FinanceiroPage';
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage';
 import { PedidoPublicoPage } from './pages/PedidoPublicoPage';
-import { TelemetriaPage } from './pages/TelemetriaPage';
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { token } = useAuth();
@@ -42,7 +41,6 @@ export default function App() {
           <Route path="clientes" element={<ClientesPage />} />
           <Route path="financeiro" element={<FinanceiroPage />} />
           <Route path="configuracoes" element={<ConfiguracoesPage />} />
-          <Route path="telemetria" element={<TelemetriaPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
