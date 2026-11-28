@@ -1,0 +1,56 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+package "keryx/ (Repositório de Software)" {
+    package "frontend/ (SPA React + TS)" as FE {
+        artifact "dist/ (HTML, CSS, JS Bundle)" as DIST
+        artifact "src/pages/ & src/components/" as SRC_FE
+        artifact "vite.config.ts" as VITE
+    }
+
+    package "backend/ (API Node.js + Express)" as BE {
+        artifact "dist/server.js (Compilado Node.js)" as DIST_BE
+        artifact "src/controllers/, services/, repositories/" as SRC_BE
+        artifact "src/middlewares/authMiddleware.ts" as AUTH_MID
+    }
+
+    package "database/" as DB_PKG {
+        artifact "schema.sql (DDL 10 Tabelas)" as SCHEMA
+        artifact "seed.sql (Dados Demonstrativos)" as SEED
+    }
+
+    artifact "docker-compose.yml" as COMPOSE
+    artifact "package.json (Dependências NPM)" as PKG_JSON
+}
+
+SRC_FE ..> DIST : <<build via Vite>>
+SRC_BE ..> DIST_BE : <<build via tsc>>
+DIST_BE ..> SCHEMA : <<executa migração>>
+COMPOSE ..> DIST : orquestra
+COMPOSE ..> DIST_BE : orquestra
+@enduml

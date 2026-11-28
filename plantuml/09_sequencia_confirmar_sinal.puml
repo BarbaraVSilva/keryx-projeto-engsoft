@@ -1,0 +1,51 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+actor Empreendedor as EMP
+boundary DetalheEncomendaPage as UI
+control EncomendaController as CTRL
+control EncomendaService as SVC
+control FinanceiroService as FIN
+entity Encomenda as ENC
+database MySQL as DB
+
+EMP -> UI: Clica em 'Confirmar Pagamento de Sinal'
+UI -> CTRL: PATCH /api/encomendas/:id/confirmar-sinal
+CTRL -> SVC: confirmarSinal(encomendaId)
+SVC -> ENC: definirSinalPago(true)
+SVC -> ENC: alterarStatus('confirmada')
+SVC -> DB: UPDATE encomendas SET status = 'confirmada', sinal_pago = 1
+
+SVC -> FIN: lancarEntradaSinal(encomenda)
+FIN -> DB: INSERT INTO movimentacoes_financeiras (tipo='entrada', valor=sinal)
+DB --> FIN: Movimentação registrada
+
+SVC --> CTRL: EncomendaAtualizadaDTO
+CTRL --> UI: HTTP 200 OK
+UI --> EMP: Atualiza badge para 'Confirmada' e reflete no Fluxo de Caixa
+@enduml

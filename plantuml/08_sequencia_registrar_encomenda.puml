@@ -1,0 +1,57 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+actor Empreendedor as EMP
+boundary NovaEncomendaPage as UI
+control EncomendaController as CTRL
+control EncomendaService as SVC
+entity Loja as LOJA
+entity Encomenda as ENC
+database MySQL as DB
+
+EMP -> UI: Seleciona data de entrega e itens
+UI -> CTRL: POST /api/encomendas (dadosEncomenda)
+CTRL -> SVC: criarEncomenda(dadosEncomenda)
+SVC -> LOJA: verificarCapacidade(dataEntrega)
+LOJA -> DB: COUNT(*) encomendas na data
+DB --> LOJA: qtdAtual = 4 (limite = 5)
+
+alt Capacidade Disponível (4 < 5)
+    SVC -> ENC: instanciar(status = 'pendente_sinal')
+    SVC -> ENC: gerarCodigoPublicoUnico()
+    SVC -> DB: INSERT INTO encomendas, encomenda_itens (Transaction)
+    DB --> SVC: Encomenda persistida (#104)
+    SVC --> CTRL: EncomendaDTO (link publico)
+    CTRL --> UI: HTTP 201 Created
+    UI --> EMP: Exibe confirmação + Botão Enviar WhatsApp (wa.me)
+else Limite Diário Excedido (5 >= 5)
+    SVC --> CTRL: Erro (CapacidadeEsgotadaException)
+    CTRL --> UI: HTTP 422 Unprocessable Entity
+    UI --> EMP: Alerta vermelho de agenda lotada
+end
+@enduml

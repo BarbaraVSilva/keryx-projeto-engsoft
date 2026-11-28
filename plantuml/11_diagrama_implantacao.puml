@@ -1,0 +1,54 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+node "Dispositivo do Usuário\n<<device>> (PC / Smartphone)" as CLIENT {
+    node "Navegador Web WebKit / Chromium\n<<execution environment>>" as BROWSER {
+        artifact "Keryx SPA React Bundle" as SPA_ART
+    }
+}
+
+node "Servidor de Aplicação Cloud / VPS\n<<device>> (Linux Ubuntu 22.04 LTS)" as SERVER {
+    node "Docker Engine / Node.js Runtime\n<<execution environment>>" as NODE_ENV {
+        artifact "keryx-api:1.0 (Express.js)" as API_ART
+    }
+    node "Servidor Web Nginx / Reverse Proxy\n<<execution environment>>" as NGINX {
+        artifact "SSL / TLS Let's Encrypt" as SSL_ART
+    }
+    database "MySQL 8.0 Server Container\n<<database system>>" as DB_NODE {
+        artifact "keryx_production_db" as DB_SCHEMA
+    }
+}
+
+cloud "Serviço Externo WhatsApp\n(wa.me / WhatsApp Web)" as WPP_CLOUD
+
+CLIENT -- SERVER : <<HTTPS / TLS (Porta 443)>>
+SPA_ART ..> API_ART : <<REST JSON APIs>>
+NGINX --> API_ART : <<Reverse Proxy (Porta 3301)>>
+API_ART --> DB_NODE : <<TCP/IP mysql2 (Porta 3306)>>
+CLIENT ..> WPP_CLOUD : <<Disparo wa.me>>
+@enduml

@@ -1,0 +1,50 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+actor Empreendedor as EMP
+boundary InsumosPage as UI
+control InsumoController as CTRL
+control PrecificacaoService as SVC
+entity Insumo as INSUMO
+entity FichaTecnica as FICHA
+database MySQL as DB
+
+EMP -> UI: Altera preço da embalagem de insumo
+UI -> CTRL: PUT /api/insumos/:id (novoPreco)
+CTRL -> SVC: atualizarPrecoInsumo(id, novoPreco)
+SVC -> INSUMO: recalcularCustoUnitarioBase()
+SVC -> DB: UPDATE insumos SET custo_unitario_base = ...
+SVC -> FICHA: buscarFichasComInsumo(id)
+FICHA -> DB: SELECT * FROM ficha_itens WHERE insumo_id = :id
+DB --> FICHA: lista de itens
+FICHA -> FICHA: recalcularCustoTotal() e sugerirPrecoVenda()
+FICHA -> DB: UPDATE produtos / fichas_tecnicas
+SVC --> CTRL: Insumo atualizado + lista de fichas impactadas
+CTRL --> UI: HTTP 200 (JSON com novos custos)
+UI --> EMP: Exibe alerta visual de margens recalculadas
+@enduml

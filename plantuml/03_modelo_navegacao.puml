@@ -1,0 +1,56 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+[*] --> T01 : Acesso ao Sistema
+[*] --> T09 : Acesso via URL Pública (/pedido/:codigo)
+
+state "Tela 01: Login / Cadastro" as T01
+state "Tela 02: Dashboard Operacional" as T02
+state "Tela 03: Gestão de Insumos" as T03
+state "Tela 04: Ficha Técnica" as T04
+state "Tela 05: Catálogo de Produtos" as T05
+state "Tela 06: Gestão de Clientes" as T06
+state "Tela 07: Agenda e Encomendas" as T07
+state "Tela 08: Detalhes / Nova Encomenda" as T08
+state "Tela 09: Página Pública do Pedido" as T09
+state "Tela 10: Fluxo de Caixa e Configurações" as T10
+
+T01 --> T02 : Autenticação com Sucesso
+T02 --> T07 : Acessar Agenda
+T02 --> T05 : Acessar Produtos
+T02 --> T10 : Acessar Financeiro
+
+T05 --> T04 : Configurar / Editar Ficha Técnica
+T04 --> T03 : Vincular Insumos da Receita
+
+T07 --> T08 : Abrir Detalhe / Nova Encomenda (Drawer)
+T08 --> T06 : Selecionar / Cadastrar Cliente
+T08 --> T09 : Gerar e Visualizar Link Público
+
+T02 --> T01 : Logout
+@enduml

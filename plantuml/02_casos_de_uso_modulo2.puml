@@ -1,0 +1,54 @@
+@startuml
+left to right direction
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+actor "Empreendedor" as EMP
+actor "Cliente Final" as CLI
+actor "WhatsApp API / Web" as WPP <<Sistema Secundário>>
+
+package "Sistema Keryx — Módulo 2: Encomendas e Financeiro" {
+    usecase "UC07: Registrar Encomenda com Trava de Agenda" as UC07
+    usecase "UC08: Confirmar Pagamento do Sinal (Pix)" as UC08
+    usecase "UC09: Acompanhar Pedido por Link Público" as UC09
+    usecase "UC10: Atualizar Status da Encomenda" as UC10
+    usecase "UC11: Registrar Movimentações no Fluxo de Caixa" as UC11
+    usecase "UC12: Visualizar Dashboard Operacional" as UC12
+}
+
+EMP --> UC07
+EMP --> UC08
+EMP --> UC10
+EMP --> UC11
+EMP --> UC12
+
+CLI --> UC09
+
+UC07 ..> WPP : <<extend>>\n(disparar link via wa.me)
+UC08 ..> UC11 : <<include>>\n(gerar entrada financeira)
+UC07 ..> UC10 : <<precede>>
+@enduml

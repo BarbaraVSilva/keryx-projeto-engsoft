@@ -1,0 +1,153 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+entity "lojas" as lojas {
+    * id : INT <<PK, AI>>
+    --
+    * nome_fantasia : VARCHAR(120)
+    * whatsapp : VARCHAR(20)
+    chave_pix : VARCHAR(100)
+    percentual_sinal_padrao : DECIMAL(5,2)
+    capacidade_diaria_padrao : INT
+    dias_antecedencia_minima : INT
+    created_at : TIMESTAMP
+}
+
+entity "usuarios" as usuarios {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    * nome : VARCHAR(100)
+    * email : VARCHAR(120) <<UNIQUE>>
+    * senha_hash : VARCHAR(255)
+    * papel : ENUM
+}
+
+entity "insumos" as insumos {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    * nome : VARCHAR(100)
+    * unidade_compra : VARCHAR(10)
+    * preco_embalagem : DECIMAL(10,2)
+    * quantidade_embalagem : DECIMAL(10,3)
+    * unidade_base : VARCHAR(10)
+    * fator_conversao : DECIMAL(10,4)
+    * custo_unitario_base : DECIMAL(10,4)
+}
+
+entity "produtos" as produtos {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    * nome : VARCHAR(120)
+    categoria : VARCHAR(50)
+    * preco_venda : DECIMAL(10,2)
+    * ativo : BOOLEAN
+}
+
+entity "fichas_tecnicas" as fichas_tecnicas {
+    * id : INT <<PK, AI>>
+    --
+    * produto_id : INT <<FK, UNIQUE>>
+    * rendimento_unidades : INT
+    * percentual_custos_indiretos : DECIMAL(5,2)
+    * margem_lucro_desejada : DECIMAL(5,2)
+    tempo_preparo_minutos : INT
+}
+
+entity "ficha_itens" as ficha_itens {
+    * id : INT <<PK, AI>>
+    --
+    * ficha_tecnica_id : INT <<FK>>
+    * insumo_id : INT <<FK>>
+    * quantidade_utilizada : DECIMAL(10,3)
+    * unidade_medida : VARCHAR(10)
+}
+
+entity "clientes" as clientes {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    * nome : VARCHAR(100)
+    * whatsapp : VARCHAR(20)
+    endereco : TEXT
+}
+
+entity "encomendas" as encomendas {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    * cliente_id : INT <<FK>>
+    * codigo_publico : VARCHAR(32) <<UNIQUE>>
+    * data_entrega : DATE
+    hora_entrega : TIME
+    * valor_total : DECIMAL(10,2)
+    * valor_sinal : DECIMAL(10,2)
+    * sinal_pago : BOOLEAN
+    * status : ENUM
+}
+
+entity "encomenda_itens" as encomenda_itens {
+    * id : INT <<PK, AI>>
+    --
+    * encomenda_id : INT <<FK>>
+    * produto_id : INT <<FK>>
+    * quantidade : INT
+    * preco_unitario_momento : DECIMAL(10,2)
+    * subtotal : DECIMAL(10,2)
+}
+
+entity "movimentacoes_financeiras" as movimentacoes_financeiras {
+    * id : INT <<PK, AI>>
+    --
+    * loja_id : INT <<FK>>
+    encomenda_id : INT <<FK>>
+    * tipo : ENUM('entrada','saida')
+    * categoria : VARCHAR(50)
+    * valor : DECIMAL(10,2)
+    * data_competencia : DATE
+    descricao : VARCHAR(255)
+}
+
+lojas ||--o{ usuarios
+lojas ||--o{ insumos
+lojas ||--o{ produtos
+lojas ||--o{ clientes
+lojas ||--o{ encomendas
+lojas ||--o{ movimentacoes_financeiras
+
+produtos ||--o| fichas_tecnicas
+fichas_tecnicas ||--|{ ficha_itens
+insumos ||--o{ ficha_itens
+
+clientes ||--o{ encomendas
+encomendas ||--|{ encomenda_itens
+produtos ||--o{ encomenda_itens
+encomendas ||--o{ movimentacoes_financeiras
+@enduml

@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam defaultFontName Arial
+skinparam packageBackgroundColor #F8F9FA
+skinparam packageBorderColor #34495E
+
+package "Camada Frontend (React + TS)" as FE {
+    [Pages e Componentes] as P1
+    [Contextos e Hooks] as P2
+    [Serviço ApiClient] as P3
+    P1 ..> P2
+    P1 ..> P3
+}
+
+package "Camada Backend (Node.js + Express)" as BE {
+    [Rotas e Middlewares] as B1
+    [Controllers] as B2
+    [Serviços de Negócio] as B3
+    [Repositories e DB Pool] as B4
+    [Utilitários de Precisão] as B5
+
+    B1 ..> B2
+    B2 ..> B3
+    B3 ..> B4
+    B3 ..> B5
+}
+
+database "Persistência (MySQL 8.0)" as DB {
+    [10 Tabelas Relacionais] as TBL
+}
+
+P3 ..> B1 : <<HTTP REST / JSON>>
+B4 ..> TBL : <<SQL mysql2>>
+@enduml

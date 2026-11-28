@@ -1,0 +1,50 @@
+@startuml
+left to right direction
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+actor "Empreendedor / Confeiteiro" as EMP
+
+package "Sistema Keryx — Módulo 1: Acesso, Precificação e Cadastros" {
+    usecase "UC01: Cadastrar Loja e Autenticar" as UC01
+    usecase "UC02: Configurar Parâmetros da Loja" as UC02
+    usecase "UC03: Gerenciar Insumos e Unidades" as UC03
+    usecase "UC04: Elaborar Ficha Técnica de Produto" as UC04
+    usecase "UC05: Consultar e Ajustar Preços de Venda" as UC05
+    usecase "UC06: Cadastrar e Consultar Clientes" as UC06
+}
+
+EMP --> UC01
+EMP --> UC02
+EMP --> UC03
+EMP --> UC04
+EMP --> UC05
+EMP --> UC06
+
+UC04 ..> UC03 : <<include>>\n(composição de insumos)
+UC05 ..> UC04 : <<extend>>\n(recalcular margens)
+@enduml

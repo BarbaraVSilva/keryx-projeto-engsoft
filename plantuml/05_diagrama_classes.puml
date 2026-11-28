@@ -1,0 +1,152 @@
+@startuml
+
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #2C3E50
+skinparam ActorBorderColor #2C3E50
+skinparam ActorBackgroundColor #ECF0F1
+skinparam UsecaseBorderColor #2980B9
+skinparam UsecaseBackgroundColor #EBF5FB
+skinparam PackageBorderColor #34495E
+skinparam PackageBackgroundColor #F8F9FA
+skinparam ClassBorderColor #2C3E50
+skinparam ClassBackgroundColor #FFFFFF
+skinparam ClassHeaderBackgroundColor #EAECEE
+skinparam ParticipantBorderColor #2980B9
+skinparam ParticipantBackgroundColor #EBF5FB
+skinparam SequenceLifeLineBorderColor #7F8C8D
+skinparam SequenceLifeLineBackgroundColor #BDC3C7
+skinparam ComponentBorderColor #27AE60
+skinparam ComponentBackgroundColor #EAFAF1
+skinparam NodeBorderColor #8E44AD
+skinparam NodeBackgroundColor #F4ECF7
+skinparam DatabaseBorderColor #D35400
+skinparam DatabaseBackgroundColor #FBEEE6
+
+
+class Loja {
+    - id: number
+    - nomeFantasia: string
+    - whatsapp: string
+    - chavePix: string
+    - percentualSinalPadrao: decimal
+    - capacidadeDiariaPadrao: number
+    - diasAntecedenciaMinima: number
+    + atualizarConfiguracoes(dados: LojaDTO): void
+}
+
+class Usuario {
+    - id: number
+    - lojaId: number
+    - nome: string
+    - email: string
+    - senhaHash: string
+    - papel: string
+    + autenticar(senha: string): boolean
+}
+
+class Insumo {
+    - id: number
+    - lojaId: number
+    - nome: string
+    - unidadeCompra: string
+    - precoEmbalagem: decimal
+    - quantidadeEmbalagem: decimal
+    - unidadeBase: string
+    - fatorConversao: decimal
+    - custoUnitarioBase: decimal
+    + calcularCustoUnitario(): decimal
+    + converterParaBase(qtd: decimal, unidade: string): decimal
+}
+
+class Produto {
+    - id: number
+    - lojaId: number
+    - nome: string
+    - categoria: string
+    - precoVenda: decimal
+    - ativo: boolean
+    + atualizarPreco(novoPreco: decimal): void
+}
+
+class FichaTecnica {
+    - id: number
+    - produtoId: number
+    - rendimentoUnidades: number
+    - percentualCustosIndiretos: decimal
+    - margemLucroDesejada: decimal
+    - tempoPreparoMinutos: number
+    + calcularCustoIngredientes(): decimal
+    + calcularCustoTotal(): decimal
+    + sugerirPrecoVenda(): decimal
+}
+
+class FichaItem {
+    - id: number
+    - fichaTecnicaId: number
+    - insumoId: number
+    - quantidadeUtilizada: decimal
+    - unidadeMedida: string
+    + obterCustoItem(): decimal
+}
+
+class Cliente {
+    - id: number
+    - lojaId: number
+    - nome: string
+    - whatsapp: string
+    - endereco: string
+}
+
+class Encomenda {
+    - id: number
+    - lojaId: number
+    - clienteId: number
+    - codigoPublico: string
+    - dataEntrega: Date
+    - valorTotal: decimal
+    - valorSinal: decimal
+    - sinalPago: boolean
+    - status: string
+    + verificarCapacidadeData(): boolean
+    + confirmarSinal(): void
+    + gerarLinkPublico(): string
+}
+
+class EncomendaItem {
+    - id: number
+    - encomendaId: number
+    - produtoId: number
+    - quantidade: number
+    - precoUnitarioMomento: decimal
+    - subtotal: decimal
+}
+
+class MovimentacaoFinanceira {
+    - id: number
+    - lojaId: number
+    - encomendaId: number
+    - tipo: string
+    - categoria: string
+    - valor: decimal
+    - dataCompetencia: Date
+}
+
+Loja "1" *-- "0..*" Usuario
+Loja "1" *-- "0..*" Insumo
+Loja "1" *-- "0..*" Produto
+Loja "1" *-- "0..*" Cliente
+Loja "1" *-- "0..*" Encomenda
+Loja "1" *-- "0..*" MovimentacaoFinanceira
+
+Produto "1" -- "0..1" FichaTecnica
+FichaTecnica "1" *-- "1..*" FichaItem
+FichaItem "0..*" --> "1" Insumo
+
+Encomenda "1" *-- "1..*" EncomendaItem
+EncomendaItem "0..*" --> "1" Produto
+Encomenda "0..*" --> "1" Cliente
+Encomenda "0..1" -- "0..*" MovimentacaoFinanceira
+@enduml
