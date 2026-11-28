@@ -76,9 +76,9 @@ export function DashboardPage() {
     carregar();
   }, [inicio, fim]);
 
-  const entradas = dados?.resumo.entradas ?? 0;
-  const lucro = dados?.resumo.lucroLiquido ?? 0;
-  const aReceber = dados?.resumo.aReceber ?? 0;
+  const entradas = dados?.resumo?.entradas ?? 0;
+  const lucro = dados?.resumo?.lucroLiquido ?? 0;
+  const aReceber = dados?.resumo?.aReceber ?? 0;
   const margemPeriodo = entradas > 0 ? Math.round((lucro / entradas) * 100) : 0;
   const ocupacaoPct =
     capacidadeHoje.limite > 0
@@ -133,7 +133,7 @@ export function DashboardPage() {
             {carregando ? '...' : formatarBRL(entradas)}
           </p>
           <p className="mt-1 text-xs text-slate-500 font-mono-num">
-            Saídas: {formatarBRL(dados?.resumo.saidas ?? 0)}
+            Saídas: {formatarBRL(dados?.resumo?.saidas ?? 0)}
           </p>
         </div>
 

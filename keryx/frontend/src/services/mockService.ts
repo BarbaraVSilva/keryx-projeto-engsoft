@@ -1,4 +1,15 @@
-import { Loja, Usuario, Encomenda, Produto, Cliente, Insumo } from '../types';
+import {
+  Loja,
+  Usuario,
+  Encomenda,
+  Produto,
+  Cliente,
+  Insumo,
+  FichaTecnica,
+  FichaItem,
+  MovimentacaoFinanceira,
+} from '../types';
+import { MetricasUXResumo } from './telemetry';
 
 export const mockLoja: Loja = {
   id: 1,
@@ -128,6 +139,8 @@ const DADOS_INICIAIS_CLIENTES: Cliente[] = [
     whatsapp: '11988887777',
     endereco: 'Rua das Flores, 120 - Apto 42',
     observacoes: 'Prefere entrega no início da tarde. Sem nozes.',
+    total_pedidos: 2,
+    total_comprado: 280.0,
   },
   {
     id: 2,
@@ -136,6 +149,8 @@ const DADOS_INICIAIS_CLIENTES: Cliente[] = [
     whatsapp: '11977776666',
     endereco: 'Av. Paulista, 1000 - Bela Vista',
     observacoes: 'Cliente corporativo para café da tarde.',
+    total_pedidos: 1,
+    total_comprado: 170.0,
   },
   {
     id: 3,
@@ -144,6 +159,8 @@ const DADOS_INICIAIS_CLIENTES: Cliente[] = [
     whatsapp: '11966665555',
     endereco: 'Rua Bela Cintra, 450',
     observacoes: 'Aniversário infantil.',
+    total_pedidos: 1,
+    total_comprado: 200.0,
   },
 ];
 
@@ -201,6 +218,53 @@ const DADOS_INICIAIS_ENCOMENDAS: Encomenda[] = [
   },
 ];
 
+const DADOS_INICIAIS_MOVIMENTACOES: MovimentacaoFinanceira[] = [
+  {
+    id: 1,
+    loja_id: 1,
+    encomenda_id: 1,
+    tipo: 'ENTRADA',
+    categoria: 'Sinal Encomenda',
+    descricao: 'Sinal 50% - Mariana Lima (Pedido #001)',
+    valor: 55.0,
+    data_movimento: new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10),
+    origem_automatica: true,
+  },
+  {
+    id: 2,
+    loja_id: 1,
+    encomenda_id: 2,
+    tipo: 'ENTRADA',
+    categoria: 'Quitação Encomenda',
+    descricao: 'Quitação Total - Carlos Mendes (Pedido #002)',
+    valor: 170.0,
+    data_movimento: new Date(Date.now() - 1 * 86400000).toISOString().slice(0, 10),
+    origem_automatica: true,
+  },
+  {
+    id: 3,
+    loja_id: 1,
+    encomenda_id: null,
+    tipo: 'SAIDA',
+    categoria: 'Compra de Insumos',
+    descricao: 'Compra Chocolate Nobre e Farinha',
+    valor: 85.0,
+    data_movimento: new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10),
+    origem_automatica: false,
+  },
+  {
+    id: 4,
+    loja_id: 1,
+    encomenda_id: null,
+    tipo: 'SAIDA',
+    categoria: 'Embalagem',
+    descricao: 'Lote de Caixas 25cm para Bolo',
+    valor: 38.0,
+    data_movimento: new Date(Date.now() - 4 * 86400000).toISOString().slice(0, 10),
+    origem_automatica: false,
+  },
+];
+
 export class MockService {
   static getInsumos(): Insumo[] {
     return carregarOuSalvar('keryx_mock_insumos', DADOS_INICIAIS_INSUMOS);
@@ -218,30 +282,49 @@ export class MockService {
     return carregarOuSalvar('keryx_mock_encomendas', DADOS_INICIAIS_ENCOMENDAS);
   }
 
+  static getMovimentacoes(): MovimentacaoFinanceira[] {
+    return carregarOuSalvar('keryx_mock_movimentacoes', DADOS_INICIAIS_MOVIMENTACOES);
+  }
+
   static getLoja(): Loja {
     return carregarOuSalvar('keryx_mock_loja', mockLoja);
   }
 
   static getDashboard() {
     const encs = this.getEncomendas();
+    const prods = this.getProdutos();
+    const movs = this.getMovimentacoes();
+
+    const entradas = movs
+      .filter((m) => m.tipo === 'ENTRADA')
+      .reduce((sum, m) => sum + Number(m.valor), 0);
+    const saidas = movs
+      .filter((m) => m.tipo === 'SAIDA')
+      .reduce((sum, m) => sum + Number(m.valor), 0);
+    const aReceber = encs
+      .filter((e) => !e.quitado && e.status !== 'CANCELADO')
+      .reduce((sum, e) => sum + (e.sinal_pago ? Number(e.valor_total) - Number(e.valor_sinal) : Number(e.valor_total)), 0);
+
     return {
       resumo: {
-        entradas: 1850.0,
-        saidas: 420.0,
-        lucroLiquido: 1430.0,
-        aReceber: 380.0,
+        entradas,
+        saidas,
+        lucroLiquido: entradas - saidas,
+        aReceber,
       },
-      proximasEntregas: encs.slice(0, 5),
-      pendentesSinal: encs.filter((e) => !e.sinal_pago),
-      alertasMargem: [],
+      proximasEntregas: encs.filter((e) => e.status !== 'ENTREGUE' && e.status !== 'CANCELADO'),
+      pendentesSinal: encs.filter((e) => e.status === 'AGUARDANDO_SINAL' && !e.sinal_pago),
+      alertasMargem: prods.filter((p) => p.alerta_margem),
     };
   }
 
   static handle(url: string, method: string, data?: any): { status: number; data: any } {
-    const cleanUrl = url.replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/^\/api/, '');
+    // Normaliza url removendo protocolo, host, query string e prefixo /api
+    const path = url.split('?')[0].replace(/^[a-z]+:\/\/[^/]+/i, '').replace(/^\/api/, '');
+    const m = method.toUpperCase();
 
-    // Auth
-    if (cleanUrl.startsWith('/auth/login') || cleanUrl.startsWith('/auth/register')) {
+    // 1. Auth
+    if (path.startsWith('/auth/login') || path.startsWith('/auth/register')) {
       return {
         status: 200,
         data: {
@@ -252,63 +335,97 @@ export class MockService {
       };
     }
 
-    // Dashboard
-    if (cleanUrl.startsWith('/dashboard/capacidade')) {
-      return { status: 200, data: { data: new Date().toISOString().slice(0, 10), ocupadas: 2, limite: 5 } };
+    // 2. Loja / Configurações
+    if (path === '/loja' || path.startsWith('/loja/parametros')) {
+      if (m === 'PUT') {
+        const loja = { ...this.getLoja(), ...data };
+        localStorage.setItem('keryx_mock_loja', JSON.stringify(loja));
+        return { status: 200, data: loja };
+      }
+      return { status: 200, data: this.getLoja() };
     }
-    if (cleanUrl.startsWith('/dashboard')) {
+
+    // 3. Dashboard
+    if (path === '/financeiro/dashboard' || path === '/dashboard') {
       return { status: 200, data: this.getDashboard() };
     }
 
-    // Encomendas
-    if (cleanUrl.startsWith('/encomendas/publico/')) {
-      const codigo = cleanUrl.split('/').pop() || '';
-      const enc = this.getEncomendas().find((e) => e.codigo_publico === codigo) || this.getEncomendas()[0];
+    // 4. Capacidade diária
+    if (path === '/encomendas/capacidade' || path.startsWith('/dashboard/capacidade')) {
+      const encs = this.getEncomendas();
+      const hoje = new Date().toISOString().slice(0, 10);
+      const ocupadas = encs.filter((e) => e.data_entrega.startsWith(hoje)).length;
+      const limite = this.getLoja().capacidade_diaria_padrao;
       return {
         status: 200,
         data: {
-          encomenda: enc,
-          loja: {
-            nome_fantasia: 'Ateliê Doce Camila',
-            whatsapp: '11999990000',
-            chave_pix: 'camila@doces.com',
-          },
-          itens: [
-            {
-              id: 1,
-              produto_nome: 'Bolo Vulcão de Ninho (1,5kg)',
-              quantidade: 1,
-              preco_unitario: 95.0,
-              observacao_personalizacao: 'Plaquinha personalizada',
-            },
-          ],
+          ocupadas,
+          limite,
+          excedida: ocupadas >= limite,
         },
       };
     }
 
-    if (cleanUrl.match(/^\/encomendas\/\d+$/) && method.toUpperCase() === 'GET') {
-      const id = parseInt(cleanUrl.split('/')[2]);
+    // 5. Encomendas
+    if (path.match(/^\/encomendas\/\d+\/confirmar-sinal$/)) {
+      const id = parseInt(path.split('/')[2]);
+      const encs = this.getEncomendas();
+      const enc = encs.find((e) => e.id === id);
+      if (enc) {
+        enc.sinal_pago = true;
+        enc.status = 'CONFIRMADO';
+        localStorage.setItem('keryx_mock_encomendas', JSON.stringify(encs));
+      }
+      return { status: 200, data: { ok: true, encomenda: enc } };
+    }
+
+    if (path.match(/^\/encomendas\/\d+\/quitar$/)) {
+      const id = parseInt(path.split('/')[2]);
+      const encs = this.getEncomendas();
+      const enc = encs.find((e) => e.id === id);
+      if (enc) {
+        enc.quitado = true;
+        localStorage.setItem('keryx_mock_encomendas', JSON.stringify(encs));
+      }
+      return { status: 200, data: { ok: true, encomenda: enc } };
+    }
+
+    if (path.match(/^\/encomendas\/\d+\/status$/)) {
+      const id = parseInt(path.split('/')[2]);
+      const encs = this.getEncomendas();
+      const enc = encs.find((e) => e.id === id);
+      if (enc && data?.status) {
+        enc.status = data.status;
+        localStorage.setItem('keryx_mock_encomendas', JSON.stringify(encs));
+      }
+      return { status: 200, data: { ok: true, encomenda: enc } };
+    }
+
+    if (path.match(/^\/encomendas\/\d+$/)) {
+      const id = parseInt(path.split('/')[2]);
       const enc = this.getEncomendas().find((e) => e.id === id) || this.getEncomendas()[0];
       return {
         status: 200,
         data: {
-          ...enc,
+          encomenda: enc,
           itens: [
             {
               id: 1,
+              encomenda_id: enc.id,
               produto_id: 1,
-              nome_produto: 'Bolo Vulcão de Ninho (1,5kg)',
+              produto_nome: 'Bolo Vulcão de Ninho (1,5kg)',
               quantidade: 1,
               preco_unitario: 95.0,
-              observacao_personalizacao: 'Plaquinha personalizada',
+              observacao_personalizacao: 'Plaquinha personalizada com chocolate nobre',
             },
           ],
+          loja: this.getLoja(),
         },
       };
     }
 
-    if (cleanUrl.startsWith('/encomendas')) {
-      if (method.toUpperCase() === 'POST') {
+    if (path === '/encomendas') {
+      if (m === 'POST') {
         const encs = this.getEncomendas();
         const nova: Encomenda = {
           id: encs.length + 1,
@@ -318,11 +435,11 @@ export class MockService {
           cliente_whatsapp: '11988887777',
           codigo_publico: 'demo-' + Date.now(),
           data_entrega: data.data_entrega || new Date().toISOString(),
-          status: 'ORCAMENTO',
+          status: data.status || 'ORCAMENTO',
           valor_frete: Number(data.valor_frete) || 0,
           valor_desconto: Number(data.valor_desconto) || 0,
-          valor_total: 100.0,
-          valor_sinal: 50.0,
+          valor_total: 120.0,
+          valor_sinal: 60.0,
           sinal_pago: false,
           quitado: false,
           criado_em: new Date().toISOString(),
@@ -331,73 +448,73 @@ export class MockService {
         localStorage.setItem('keryx_mock_encomendas', JSON.stringify(encs));
         return { status: 201, data: nova };
       }
-      return { status: 200, data: this.getEncomendas() };
-    }
-
-    // Insumos
-    if (cleanUrl.startsWith('/insumos')) {
-      if (method.toUpperCase() === 'POST') {
-        const insumos = this.getInsumos();
-        const novo: Insumo = {
-          id: insumos.length + 1,
-          loja_id: 1,
-          nome: data.nome,
-          categoria: data.categoria || 'Ingrediente',
-          unidade_compra: data.unidade_compra,
-          quantidade_embalagem: Number(data.quantidade_embalagem),
-          preco_pago: Number(data.preco_pago),
-          custo_unidade_base: Number(data.preco_pago) / Number(data.quantidade_embalagem),
-          atualizado_em: new Date().toISOString(),
-        };
-        insumos.unshift(novo);
-        localStorage.setItem('keryx_mock_insumos', JSON.stringify(insumos));
-        return { status: 201, data: novo };
-      }
-      return { status: 200, data: this.getInsumos() };
-    }
-
-    // Produtos
-    if (cleanUrl.match(/^\/produtos\/\d+\/ficha$/)) {
-      const prodId = parseInt(cleanUrl.split('/')[2]);
-      const prod = this.getProdutos().find((p) => p.id === prodId) || this.getProdutos()[0];
       return {
         status: 200,
         data: {
-          produto: prod,
-          fichaTecnica: {
-            id: 1,
-            produto_id: prod.id,
-            rendimento: 1,
-            custo_indireto_pct: 12,
-            margem_desejada_pct: 45,
-            custo_total: 38.4,
-            custo_unitario: 38.4,
-            preco_sugerido: 87.27,
-            itens: [
-              {
-                id: 1,
-                insumo_id: 1,
-                nome_insumo: 'Leite Condensado Integral 395g',
-                unidade_compra: 'g',
-                quantidade_usada_base: 790,
-                subtotal_custo: 12.98,
-              },
-              {
-                id: 2,
-                insumo_id: 2,
-                nome_insumo: 'Chocolate Nobre Branco 1kg',
-                unidade_compra: 'kg',
-                quantidade_usada_base: 300,
-                subtotal_custo: 16.47,
-              },
-            ],
+          encomendas: this.getEncomendas(),
+          capacidade: {
+            data: new Date().toISOString().slice(0, 10),
+            ocupadas: 2,
+            limite: this.getLoja().capacidade_diaria_padrao,
           },
         },
       };
     }
 
-    if (cleanUrl.startsWith('/produtos')) {
-      if (method.toUpperCase() === 'POST') {
+    // 6. Produtos e Ficha Técnica
+    if (path.match(/^\/produtos\/\d+\/ficha(-tecnica)?$/)) {
+      const prodId = parseInt(path.split('/')[2]);
+      const prod = this.getProdutos().find((p) => p.id === prodId) || this.getProdutos()[0];
+      const ficha: FichaTecnica = {
+        id: 1,
+        produto_id: prod.id,
+        rendimento: 1,
+        custo_indireto_pct: 12,
+        margem_desejada_pct: 45,
+        custo_total: 38.4,
+        custo_unitario: 38.4,
+        preco_sugerido: 87.27,
+      };
+      const itens: FichaItem[] = [
+        {
+          id: 1,
+          ficha_tecnica_id: 1,
+          insumo_id: 1,
+          insumo_nome: 'Leite Condensado Integral 395g',
+          unidade_compra: 'g',
+          custo_unidade_base: 0.0164,
+          quantidade_usada_base: 790,
+          subtotal_custo: 12.98,
+        },
+        {
+          id: 2,
+          ficha_tecnica_id: 1,
+          insumo_id: 2,
+          insumo_nome: 'Chocolate Nobre Branco 1kg',
+          unidade_compra: 'kg',
+          custo_unidade_base: 0.0549,
+          quantidade_usada_base: 300,
+          subtotal_custo: 16.47,
+        },
+        {
+          id: 3,
+          ficha_tecnica_id: 1,
+          insumo_id: 5,
+          insumo_nome: 'Caixa Bolo Decorado 25cm',
+          unidade_compra: 'un',
+          custo_unidade_base: 3.8,
+          quantidade_usada_base: 1,
+          subtotal_custo: 3.8,
+        },
+      ];
+      if (m === 'PUT') {
+        return { status: 200, data: { produto: prod, ficha, itens } };
+      }
+      return { status: 200, data: { produto: prod, ficha, itens } };
+    }
+
+    if (path === '/produtos') {
+      if (m === 'POST') {
         const prods = this.getProdutos();
         const novo: Produto = {
           id: prods.length + 1,
@@ -420,9 +537,53 @@ export class MockService {
       return { status: 200, data: this.getProdutos() };
     }
 
-    // Clientes
-    if (cleanUrl.startsWith('/clientes')) {
-      if (method.toUpperCase() === 'POST') {
+    if (path.match(/^\/produtos\/\d+$/) && m === 'PUT') {
+      const id = parseInt(path.split('/')[2]);
+      const prods = this.getProdutos();
+      const p = prods.find((item) => item.id === id);
+      if (p) {
+        Object.assign(p, data);
+        localStorage.setItem('keryx_mock_produtos', JSON.stringify(prods));
+        return { status: 200, data: p };
+      }
+    }
+
+    // 7. Insumos
+    if (path === '/insumos') {
+      if (m === 'POST') {
+        const insumos = this.getInsumos();
+        const novo: Insumo = {
+          id: insumos.length + 1,
+          loja_id: 1,
+          nome: data.nome,
+          categoria: data.categoria || 'Ingrediente',
+          unidade_compra: data.unidade_compra,
+          quantidade_embalagem: Number(data.quantidade_embalagem),
+          preco_pago: Number(data.preco_pago),
+          custo_unidade_base: Number(data.preco_pago) / Number(data.quantidade_embalagem),
+          atualizado_em: new Date().toISOString(),
+        };
+        insumos.unshift(novo);
+        localStorage.setItem('keryx_mock_insumos', JSON.stringify(insumos));
+        return { status: 201, data: novo };
+      }
+      return { status: 200, data: this.getInsumos() };
+    }
+
+    if (path.match(/^\/insumos\/\d+$/) && m === 'PUT') {
+      const id = parseInt(path.split('/')[2]);
+      const insumos = this.getInsumos();
+      const ins = insumos.find((item) => item.id === id);
+      if (ins) {
+        Object.assign(ins, data);
+        localStorage.setItem('keryx_mock_insumos', JSON.stringify(insumos));
+        return { status: 200, data: ins };
+      }
+    }
+
+    // 8. Clientes
+    if (path === '/clientes') {
+      if (m === 'POST') {
         const clientes = this.getClientes();
         const novo: Cliente = {
           id: clientes.length + 1,
@@ -431,6 +592,8 @@ export class MockService {
           whatsapp: data.whatsapp || '',
           endereco: data.endereco || '',
           observacoes: data.observacoes || '',
+          total_pedidos: 0,
+          total_comprado: 0,
         };
         clientes.unshift(novo);
         localStorage.setItem('keryx_mock_clientes', JSON.stringify(clientes));
@@ -439,71 +602,133 @@ export class MockService {
       return { status: 200, data: this.getClientes() };
     }
 
-    // Financeiro
-    if (cleanUrl.startsWith('/financeiro/fluxo')) {
+    if (path.match(/^\/clientes\/\d+\/historico$/)) {
+      const id = parseInt(path.split('/')[2]);
+      const cliente = this.getClientes().find((c) => c.id === id) || this.getClientes()[0];
+      const encomendas = this.getEncomendas().filter((e) => e.cliente_id === id);
+      return { status: 200, data: { cliente, encomendas } };
+    }
+
+    // 9. Financeiro (Movimentações)
+    if (path === '/financeiro/movimentacoes') {
+      if (m === 'POST') {
+        const movs = this.getMovimentacoes();
+        const nova: MovimentacaoFinanceira = {
+          id: movs.length + 1,
+          loja_id: 1,
+          encomenda_id: null,
+          tipo: data.tipo,
+          categoria: data.categoria,
+          descricao: data.descricao,
+          valor: Number(data.valor),
+          data_movimento: data.data_movimento || new Date().toISOString().slice(0, 10),
+          origem_automatica: false,
+        };
+        movs.unshift(nova);
+        localStorage.setItem('keryx_mock_movimentacoes', JSON.stringify(movs));
+        return { status: 201, data: nova };
+      }
+      return { status: 200, data: this.getMovimentacoes() };
+    }
+
+    // 10. Link Público de Pedido
+    if (path.startsWith('/publico/pedidos/')) {
+      const codigo = path.split('/').pop() || '';
+      const enc = this.getEncomendas().find((e) => e.codigo_publico === codigo) || this.getEncomendas()[0];
       return {
         status: 200,
         data: {
-          resumo: {
-            totalEntradas: 1850.0,
-            totalSaidas: 420.0,
-            saldo: 1430.0,
-          },
-          movimentacoes: [
+          codigo_publico: enc.codigo_publico,
+          nome_loja: 'Ateliê Doce Camila',
+          whatsapp_loja: '11999990000',
+          chave_pix: 'camila@doces.com',
+          cliente_nome: enc.cliente_nome || 'Mariana Lima',
+          data_entrega: enc.data_entrega,
+          status: enc.status,
+          valor_total: enc.valor_total,
+          valor_sinal: enc.valor_sinal,
+          sinal_pago: enc.sinal_pago,
+          quitado: enc.quitado,
+          itens: [
             {
-              id: 1,
-              loja_id: 1,
-              tipo: 'ENTRADA',
-              categoria: 'Sinal Encomenda',
-              descricao: 'Sinal 50% - Mariana Lima (Pedido #001)',
-              valor: 55.0,
-              data_movimentacao: '2026-11-20T10:30:00',
-            },
-            {
-              id: 2,
-              loja_id: 1,
-              tipo: 'ENTRADA',
-              categoria: 'Quitação Encomenda',
-              descricao: 'Quitação Total - Carlos Mendes (Pedido #002)',
-              valor: 170.0,
-              data_movimentacao: '2026-11-22T15:00:00',
-            },
-            {
-              id: 3,
-              loja_id: 1,
-              tipo: 'SAIDA',
-              categoria: 'Insumos',
-              descricao: 'Compra Chocolate Nobre e Farinha',
-              valor: 85.0,
-              data_movimentacao: '2026-11-18T11:00:00',
-            },
-            {
-              id: 4,
-              loja_id: 1,
-              tipo: 'SAIDA',
-              categoria: 'Embalagem',
-              descricao: 'Lote de Caixas 25cm para Bolo',
-              valor: 38.0,
-              data_movimentacao: '2026-11-19T16:20:00',
+              produto_nome: 'Bolo Vulcão de Ninho (1,5kg)',
+              quantidade: 1,
+              preco_unitario: 95.0,
+              observacao_personalizacao: 'Plaquinha personalizada com chocolate nobre',
             },
           ],
         },
       };
     }
 
-    // Configurações Loja
-    if (cleanUrl.startsWith('/loja/parametros')) {
-      if (method.toUpperCase() === 'PUT') {
-        const loja = { ...this.getLoja(), ...data };
-        localStorage.setItem('keryx_mock_loja', JSON.stringify(loja));
-        return { status: 200, data: loja };
-      }
-      return { status: 200, data: this.getLoja() };
+    // 11. Telemetria
+    if (path.startsWith('/telemetria/evento')) {
+      return { status: 200, data: { success: true } };
     }
 
-    // Telemetria
-    if (cleanUrl.startsWith('/telemetry')) {
-      return { status: 200, data: { success: true } };
+    if (path.startsWith('/telemetria/metricas')) {
+      const resumo: MetricasUXResumo = {
+        periodoDias: 30,
+        totalEventos: 148,
+        totalPageViews: 92,
+        totalAcoes: 56,
+        razaoInteracaoPorTela: 0.61,
+        telasMaisAcessadas: [
+          { rota: '/encomendas', modulo: 'Encomendas', total: 42, percentual: 45.6 },
+          { rota: '/produtos', modulo: 'Produtos', total: 26, percentual: 28.3 },
+          { rota: '/', modulo: 'Dashboard', total: 15, percentual: 16.3 },
+          { rota: '/financeiro', modulo: 'Financeiro', total: 9, percentual: 9.8 },
+        ],
+        acoesMaisUtilizadas: [
+          { elemento: 'btn_confirmar_sinal', modulo: 'Encomendas', total: 18, percentual: 32.1 },
+          { elemento: 'btn_nova_encomenda', modulo: 'Encomendas', total: 14, percentual: 25.0 },
+          { elemento: 'btn_salvar_ficha', modulo: 'FichaTecnica', total: 12, percentual: 21.4 },
+        ],
+        horarioPico: { hora: 14, total: 32 },
+        distribuicaoHoraria: [
+          { hora: 9, total: 8 },
+          { hora: 10, total: 14 },
+          { hora: 11, total: 20 },
+          { hora: 14, total: 32 },
+          { hora: 15, total: 24 },
+          { hora: 16, total: 18 },
+        ],
+        tempoMedioPorModulo: [
+          { modulo: 'FichaTecnica', tempoMedioSegundos: 145 },
+          { modulo: 'Encomendas', tempoMedioSegundos: 88 },
+          { modulo: 'Dashboard', tempoMedioSegundos: 35 },
+        ],
+        ultimosEventos: [
+          {
+            id: 1,
+            tipo: 'PAGINA_VISITADA',
+            modulo: 'Encomendas',
+            rota: '/encomendas',
+            elemento: null,
+            duracao_ms: 120,
+            criado_em: new Date(Date.now() - 5 * 60000).toISOString(),
+          },
+          {
+            id: 2,
+            tipo: 'ACAO_CLICADA',
+            modulo: 'Encomendas',
+            rota: '/encomendas',
+            elemento: 'btn_confirmar_sinal',
+            duracao_ms: 45,
+            criado_em: new Date(Date.now() - 12 * 60000).toISOString(),
+          },
+          {
+            id: 3,
+            tipo: 'PAGINA_VISITADA',
+            modulo: 'FichaTecnica',
+            rota: '/produtos/1/ficha',
+            elemento: null,
+            duracao_ms: 80,
+            criado_em: new Date(Date.now() - 25 * 60000).toISOString(),
+          },
+        ],
+      };
+      return { status: 200, data: resumo };
     }
 
     return { status: 200, data: {} };

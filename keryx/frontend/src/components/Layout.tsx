@@ -13,10 +13,12 @@ import {
   Menu,
   X,
   Activity,
+  ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useUXTracking } from '../hooks/useUXTracking';
 import { KeryxLogo } from './KeryxLogo';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -27,6 +29,7 @@ const NAV_ITEMS = [
   { to: '/financeiro', label: 'Fluxo de Caixa', icon: Wallet },
   { to: '/configuracoes', label: 'Configurações', icon: Settings },
   { to: '/telemetria', label: 'Telemetria & UX', icon: Activity },
+  { to: '/pedido/demo-pedido-001', label: 'Pedido Público (Pix)', icon: ExternalLink },
 ];
 
 export function Layout() {
@@ -141,7 +144,9 @@ export function Layout() {
         </header>
 
         <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

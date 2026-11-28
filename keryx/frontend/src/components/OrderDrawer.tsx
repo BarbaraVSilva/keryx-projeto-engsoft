@@ -55,7 +55,7 @@ export function OrderDrawer({
   const lead = calcularLeadTime(encomenda.data_entrega);
   const sinalPago = Boolean(encomenda.sinal_pago);
   const quitado = Boolean(encomenda.quitado);
-  const linkPublico = `${window.location.origin}/pedido/${encomenda.codigo_publico}`;
+  const linkPublico = `${window.location.origin}${window.location.pathname}#/pedido/${encomenda.codigo_publico}`;
 
   async function alterarStatus(status: StatusEncomenda) {
     setProcessando(true);
@@ -281,7 +281,7 @@ export function OrderDrawer({
                   Link Público de Acompanhamento:
                 </span>
                 <a
-                  href={`/pedido/${encomenda.codigo_publico}`}
+                  href={`#/pedido/${encomenda.codigo_publico}`}
                   target="_blank"
                   rel="noreferrer"
                   className="text-[#06B6D4] font-semibold inline-flex items-center gap-1 hover:underline"
