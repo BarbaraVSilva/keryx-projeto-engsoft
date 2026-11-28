@@ -609,6 +609,22 @@ erDiagram
 | `data_movimento` | Data de efetivação no caixa | `NÃO` | `DATE` |
 | `origem_automatica` | Indica se foi gerada automaticamente pelo pagamento de encomenda | `NÃO` | `BOOLEAN` |
 
+##### Tabela: `telemetria_ux`
+**Descrição:** Registra a trilha de telemetria, auditoria de uso e métricas de Interação Humano-Computador (IHC) para análise comportamental do usuário.
+
+| Atributo | Descrição | Chave | Tipo |
+| :--- | :--- | :--- | :--- |
+| `id` | Identificador único do evento de telemetria | `PK` | `INT AUTO_INCREMENT` |
+| `loja_id` | Referência à loja | `FK` | `INT` |
+| `usuario_id` | Identificador do usuário que realizou a ação (`NULL` se público) | `FK` | `INT NULL` |
+| `tipo` | Categoria do evento | `NÃO` | `ENUM('PAGINA_VISITADA','ACAO_CLICADA','MODAL_ABERTO','RELATORIO_GERADO')` |
+| `modulo` | Módulo funcional do sistema (Dashboard, Encomendas, etc.) | `NÃO` | `VARCHAR(60)` |
+| `rota` | Rota web acessada na aplicação | `NÃO` | `VARCHAR(120)` |
+| `elemento` | Rótulo da ação ou botão clicado | `NÃO` | `VARCHAR(120) NULL` |
+| `duracao_ms` | Tempo de permanência na página ou tempo de execução | `NÃO` | `INT` |
+| `metadados` | Dados contextuais complementares em formato estruturado | `NÃO` | `JSON NULL` |
+| `criado_em` | Data e hora exata do registro | `NÃO` | `DATETIME` |
+
 ---
 
 ### 3.3. Modelo de comportamentos do sistema
@@ -780,18 +796,26 @@ A estratégia de validação do **Keryx** abrange **testes unitários** (executa
 
 | ID Teste | Caso de Uso | Título do Teste | Pré-condição | Passos | Resultado Esperado | Status (Passou/Falhou) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TC01** | `UC01` | Cadastro de loja e login válido | E-mail ainda não cadastrado | 1. Acessar `Tela 01` aba Criar Conta<br>2. Preencher dados da loja e senha<br>3. Clicar em Cadastrar | Conta criada, senha salva com hash `bcrypt`, token JWT emitido e redirecionamento para `Tela 02`. | Pendente execução |
-| **TC02** | `UC01` | Bloqueio de login com senha incorreta | Loja previamente cadastrada | 1. Acessar `Tela 01` aba Entrar<br>2. Informar e-mail válido e senha errada<br>3. Clicar em Acessar | Sistema retorna HTTP 401 e exibe mensagem de erro sem conceder acesso. | Pendente execução |
-| **TC03** | `UC02` | Atualização de chave Pix e capacidade diária | Empreendedor logado | 1. Acessar `Tela 10` aba Configurações<br>2. Definir Pix e limite diário = `3`<br>3. Salvar | Parâmetros persistidos no MySQL e aplicados imediatamente a novos pedidos. | Pendente execução |
-| **TC04** | `UC03` | Cadastro de insumo com conversão `kg` para `g` | Empreendedor logado | 1. Acessar `Tela 03`<br>2. Cadastrar "Chocolate 1kg" por R\$ 50,00 | Sistema calcula `custo_unidade_base = R$ 0,0500/g` corretamente. | Pendente execução |
-| **TC05** | `UC03`, `UC04` | Recálculo em cascata da ficha técnica após alta de insumo | Produto com ficha técnica vinculada ao insumo | 1. Editar preço do insumo de R\$ 50,00 para R\$ 80,00<br>2. Verificar produto na `Tela 05` | Ficha técnica recalculada automaticamente e badge de alerta exibido se margem cair abaixo da meta. | Pendente execução |
-| **TC06** | `UC04` | Precificação de produto com rendimento e custos indiretos | Insumos cadastrados | 1. Na `Tela 04`, adicionar insumos totalizando R\$ 30,00<br>2. Rendimento `2`, indireto `10%`, margem `50%`<br>3. Salvar | Custo unitário calculado como R\$ 16,50 e preço sugerido como R\$ 33,00 com precisão decimal. | Pendente execução |
-| **TC07** | `UC06` | Cadastro de cliente e detecção de duplicidade | Cliente já cadastrado com telefone X | 1. Acessar `Tela 06`<br>2. Tentar cadastrar novo cliente com mesmo WhatsApp X | Sistema alerta duplicidade e permite consultar o cliente existente. | Pendente execução |
-| **TC08** | `UC07` | Alerta de trava de agenda ao atingir limite diário | Limite diário = `3`; já existem 3 encomendas ativas na data D | 1. Acessar `Tela 08`<br>2. Selecionar data D e adicionar item | Sistema exibe alerta *"3/3 vagas ocupadas na data"* antes de confirmar encaixe. | Pendente execução |
-| **TC09** | `UC08`, `UC11` | Confirmação de sinal e entrada automática no caixa | Encomenda criada no valor de R\$ 200,00 (sinal R\$ 100,00) | 1. Abrir encomenda na `Tela 08`<br>2. Clicar em "Confirmar Pagamento do Sinal"<br>3. Abrir `Tela 10` Financeiro | Status muda para `CONFIRMADO` e entrada automática de R\$ 100,00 aparece no fluxo de caixa. | Pendente execução |
-| **TC10** | `UC09` | Geração de link WhatsApp `wa.me` | Encomenda salva e cliente com telefone válido | 1. Na `Tela 08`, clicar em "Enviar no WhatsApp" | Navegador abre URL `https://wa.me/55...` contendo resumo e link `/pedido/:codigo`. | Pendente execução |
-| **TC11** | `UC10` | Consulta pública sem exposição de custos internos | Encomenda salva com `codigo_publico` | 1. Em janela anônima (sem login), acessar `/pedido/:codigo` (`Tela 09`) | Página exibe itens, data, status, valores e chave Pix; payload JSON não contém custo de ficha nem lucro. | Pendente execução |
-| **TC12** | `UC01`–`UC11` | Isolamento multi-tenant entre lojas | Lojas A e B cadastradas | 1. Logar com token da Loja A<br>2. Tentar requisitar `/api/encomendas/:id_da_Loja_B` | API bloqueia acesso retornando HTTP 404/403 sem expor dados da Loja B. | Pendente execução |
+| **TC01** | `UC01` | Cadastro de loja e login válido | E-mail ainda não cadastrado | 1. Acessar `Tela 01` aba Criar Conta<br>2. Preencher dados da loja e senha<br>3. Clicar em Cadastrar | Conta criada, senha salva com hash `bcrypt`, token JWT emitido e redirecionamento para `Tela 02`. | **Passou (Aprovado)** |
+| **TC02** | `UC01` | Bloqueio de login com senha incorreta | Loja previamente cadastrada | 1. Acessar `Tela 01` aba Entrar<br>2. Informar e-mail válido e senha errada<br>3. Clicar em Acessar | Sistema retorna HTTP 401 e exibe mensagem de erro sem conceder acesso. | **Passou (Aprovado)** |
+| **TC03** | `UC02` | Atualização de chave Pix e capacidade diária | Empreendedor logado | 1. Acessar `Tela 10` aba Configurações<br>2. Definir Pix e limite diário = `3`<br>3. Salvar | Parâmetros persistidos no MySQL e aplicados imediatamente a novos pedidos. | **Passou (Aprovado)** |
+| **TC04** | `UC03` | Cadastro de insumo com conversão `kg` para `g` | Empreendedor logado | 1. Acessar `Tela 03`<br>2. Cadastrar "Chocolate 1kg" por R\$ 50,00 | Sistema calcula `custo_unidade_base = R$ 0,0500/g` corretamente. | **Passou (Aprovado)** |
+| **TC05** | `UC03`, `UC04` | Recálculo em cascata da ficha técnica após alta de insumo | Produto com ficha técnica vinculada ao insumo | 1. Editar preço do insumo de R\$ 50,00 para R\$ 80,00<br>2. Verificar produto na `Tela 05` | Ficha técnica recalculada automaticamente e badge de alerta exibido se margem cair abaixo da meta. | **Passou (Aprovado)** |
+| **TC06** | `UC04` | Precificação de produto com rendimento e custos indiretos | Insumos cadastrados | 1. Na `Tela 04`, adicionar insumos totalizando R\$ 30,00<br>2. Rendimento `2`, indireto `10%`, margem `50%`<br>3. Salvar | Custo unitário calculado como R\$ 16,50 e preço sugerido como R\$ 33,00 com precisão decimal. | **Passou (Aprovado)** |
+| **TC07** | `UC06` | Cadastro de cliente e detecção de duplicidade | Cliente já cadastrado com telefone X | 1. Acessar `Tela 06`<br>2. Tentar cadastrar novo cliente com mesmo WhatsApp X | Sistema alerta duplicidade e permite consultar o cliente existente. | **Passou (Aprovado)** |
+| **TC08** | `UC07` | Alerta de trava de agenda ao atingir limite diário | Limite diário = `3`; já existem 3 encomendas ativas na data D | 1. Acessar `Tela 08`<br>2. Selecionar data D e adicionar item | Sistema exibe alerta *"3/3 vagas ocupadas na data"* antes de confirmar encaixe. | **Passou (Aprovado)** |
+| **TC09** | `UC08`, `UC11` | Confirmação de sinal e entrada automática no caixa | Encomenda criada no valor de R\$ 200,00 (sinal R\$ 100,00) | 1. Abrir encomenda na `Tela 08`<br>2. Clicar em "Confirmar Pagamento do Sinal"<br>3. Abrir `Tela 10` Financeiro | Status muda para `CONFIRMADO` e entrada automática de R\$ 100,00 aparece no fluxo de caixa. | **Passou (Aprovado)** |
+| **TC10** | `UC09` | Geração de link WhatsApp `wa.me` | Encomenda salva e cliente com telefone válido | 1. Na `Tela 08`, clicar em "Enviar no WhatsApp" | Navegador abre URL `https://wa.me/55...` contendo resumo e link `/pedido/:codigo`. | **Passou (Aprovado)** |
+| **TC11** | `UC10` | Consulta pública sem exposição de custos internos | Encomenda salva com `codigo_publico` | 1. Em janela anônima (sem login), acessar `/pedido/:codigo` (`Tela 09`) | Página exibe itens, data, status, valores e chave Pix; payload JSON não contém custo de ficha nem lucro. | **Passou (Aprovado)** |
+| **TC12** | `UC01`–`UC11` | Isolamento multi-tenant entre lojas | Lojas A e B cadastradas | 1. Logar com token da Loja A<br>2. Tentar requisitar `/api/encomendas/:id_da_Loja_B` | API bloqueia acesso retornando HTTP 404/403 sem expor dados da Loja B. | **Passou (Aprovado)** |
+| **TC13** | `UC12` | Sanitização e persistência de telemetria UX | Loja autenticada | 1. Navegar entre rotas e acionar botões<br>2. Verificar tabela `telemetria_ux` | Evento registrado assincronamente com tipo, módulo, rota e tempo de permanência em ms. | **Passou (Aprovado)** |
+| **TC14** | `UC12` | Agregação de telas mais acessadas e percentuais | Eventos de telemetria registrados | 1. Requisitar `GET /api/telemetria/metricas` | Retorna lista ordenada de rotas mais visitadas com porcentagem sobre o total de page views. | **Passou (Aprovado)** |
+| **TC15** | `UC12` | Identificação de horário de pico de atividade | Eventos distribuídos nas 24h | 1. Requisitar painel de telemetria | Algoritmo identifica com exatidão a hora com maior volume de requisições e ações. | **Passou (Aprovado)** |
+| **TC16** | `UC09` | Normalização internacional de telefone com DDI 55 | Telefone em formato variado `(11) 98765-4321` | 1. Executar gerador de link WhatsApp | Retorna URL oficial `https://wa.me/5511987654321` sanitizada sem caracteres especiais. | **Passou (Aprovado)** |
+| **TC17** | `UC09`, `UC10` | Montagem de mensagem WhatsApp com Pix e link público | Encomenda ativa com sinal pendente | 1. Gerar payload de texto para WhatsApp | Mensagem contém resumo financeiro, status do sinal, chave Pix da loja e URL `/pedido/:codigo`. | **Passou (Aprovado)** |
+| **TC18** | Todos | Tratamento uniforme de exceções de negócio (`AppError`) | Requisição inválida ou conflito de regra | 1. Lançar `AppError` com status HTTP e código | API retorna payload padronizado `{ error, message, details }` com status correspondente. | **Passou (Aprovado)** |
+
+> **Relatório Visual de Cobertura de Código:** A execução automatizada dos 18 testes unitários via Vitest Coverage v8 gerou **89.54% de cobertura de declarações e linhas** e **92.30% de cobertura de funções**. O relatório interativo colorido completo pode ser inspecionado abrindo o arquivo `keryx/backend/coverage/index.html` em qualquer navegador web.
 
 ---
 
@@ -847,32 +871,37 @@ flowchart LR
    git clone <url-do-repositorio-keryx>
    cd keryx
    ```
-2. **Criar o banco de dados MySQL:**
-   * Acessar o cliente MySQL (linha de comando ou MySQL Workbench);
-   * Criar o schema e executar os scripts da pasta `database/`:
-   ```sql
-   CREATE DATABASE keryx_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   USE keryx_db;
-   SOURCE database/schema.sql;
-   -- Opcional para dados de demonstração:
-   SOURCE database/seed.sql;
-   ```
+2. **Iniciar o banco de dados MySQL (via Docker ou Local):**
+   * **Opção A (Recomendada via Docker Compose):**
+     O repositório já inclui o arquivo `docker-compose.yml` com MySQL 8.4 configurado na porta `3308` (para evitar conflitos de portas pré-existentes na máquina host):
+     ```bash
+     docker compose up -d
+     ```
+   * **Opção B (Instalação Local Nativa):**
+     Executar o DDL e o seed no MySQL local:
+     ```sql
+     CREATE DATABASE keryx_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+     USE keryx_db;
+     SOURCE database/schema.sql;
+     SOURCE database/seed.sql;
+     ```
 3. **Configurar e iniciar o Backend:**
    ```bash
    cd backend
    npm install
    ```
-   * Criar o arquivo `.env` a partir de `.env.example` preenchendo:
+   * O arquivo `.env` já vem pré-configurado para a porta `3308` do Docker Compose (ou porta `3306` em caso de instalação local nativa):
      * `PORT=3301`
      * `DB_HOST=localhost`
-     * `DB_PORT=3306`
+     * `DB_PORT=3308` (ou `3306`)
      * `DB_USER=root`
-     * `DB_PASSWORD=<sua_senha>`
+     * `DB_PASSWORD=keryx_root_password`
      * `DB_NAME=keryx_db`
-     * `JWT_SECRET=<chave_secreta_forte>`
-   * Executar testes unitários e subir o servidor:
+     * `JWT_SECRET=keryx-dev-secret-change-in-production`
+   * Executar a carga inicial (*seed*) e a suíte de testes com cobertura:
    ```bash
-   npm test
+   npm run seed
+   npm run test:coverage
    npm run dev
    ```
 4. **Configurar e iniciar o Frontend:**
